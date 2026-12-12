@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platinum Vault — Game</title><link rel="stylesheet" href="style.css?v=5"></head><body><header class="top"></header><main id="app" hidden>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platinum Vault — Game</title><link rel="stylesheet" href="style.css?v=6"></head><body><header class="top"></header><main id="app" hidden>
 <div class="crumb"><a href="index.html">← Library</a></div>
 <h1 id="gt"></h1>
 <div class="panel"><div class="meta"><span id="gs"></span><span id="gp"></span></div><div class="bar"><i id="gb"></i></div></div>
@@ -15,7 +15,7 @@
 <div id="list"></div>
 </main>
 <script type="module">
-import {boot,saveGame,deleteGame,uid,esc,progress,platinumEarned} from "./common.js?v=5";
+import {boot,saveGame,deleteGame,uid,esc,progress,platinumEarned} from "./common.js?v=6";
 const $=id=>document.getElementById(id), gid=new URLSearchParams(location.search).get("id");
 let U,G,show="all",tagF=null,newSel=new Set();
 const save=()=>saveGame(U,G);
