@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Platinum Vault — Game</title><link rel="stylesheet" href="style.css?v=7"></head><body><header class="top"></header><main id="app" hidden>
+<div class="crumb"><a href="index.html">← Library</a></div>
+<h1 id="gt"></h1>
+<div class="panel"><div class="meta"><span id="gs"></span><span id="gp"></span></div><div class="bar"><i id="gb"></i></div></div>
+<form class="panel" id="add" style="margin:16px 0">
+ <h2>Add Trophy</h2>
+ <div class="row"><input id="tn" placeholder="Trophy name" required><select id="tt"><option>bronze</option><option>silver</option><option>gold</option><option>platinum</option></select></div>
+ <input id="td" placeholder="Description / how to unlock" style="width:100%">
+ <div id="atags"></div>
+ <div class="row"><button class="fill">+ Add Trophy</button></div>
+</form>
+<div class="panel"><h2>Tags</h2><div id="tagbar"></div>
+ <div class="row"><input id="nt" placeholder="New tag (e.g. Missable, Online, Collectible)" style="max-width:340px"><button id="ant" type="button">+ Add Tag</button></div></div>
+<div class="row"><div class="tabs" id="tabs"></div><span class="crumb" id="fcount"></span><button class="ghost" id="del" style="margin-left:auto">Delete Game</button></div>
+<div id="list"></div>
+</main>
+<script type="module">
+import {boot,saveGame,deleteGame,uid,esc,progress,platinumEarned} from "./common.js?v=7";
+const $=id=>document.getElementById(id), gid=new URLSearchParams(location.search).get("id");
+let U,G,show="all",tagF=null,newSel=new Set();
+const save=()=>saveGame(U,G);
+function render(){
+  $("gt").textContent=G.title;const t=G.trophies,d=t.filter(x=>x.done).length;
+  $("gs").textContent=`${d}/${t.length} trophies · ${platinumEarned(G)?"💎 PLATINUM EARNED":"Platinum not yet earned"}`;
+  $("gp").textContent=progress(G)+"%";$("gb").style.width=progress(G)+"%";
+  $("atags").innerHTML=G.tags.map(x=>`<span class="tag ${newSel.has(x)?"sel":""}" data-nt="${esc(x)}">${esc(x)}</span>`).join("")||'<span class="crumb">No tags yet — add some below.</span>';
+  $("tagbar").innerHTML=G.tags.map(x=>`<span class="tag ${tagF===x?"sel":""}" data-f="${esc(x)}">${esc(x)}<small data-rt="${esc(x)}">✕</small></span>`).join("")||'<span class="crumb">None yet.</span>';
+  $("tabs").innerHTML=[["all","All"],["todo","To Do"],["done","Completed"]].map(([k,l])=>`<button class="${show===k?"on":""}" data-s="${k}">${l}</button>`).join("");
+  const list=t.filter(x=>(show==="all"||(show==="done")===x.done)&&(!tagF||x.tags.includes(tagF)));
+  $("fcount").textContent=tagF?`Filtering by "${tagF}" (click tag again to clear)`:"";
+  $("list").innerHTML=list.map(x=>{const free=G.tags.filter(g=>!x.tags.includes(g));
+    return `<div class="trophy ${x.done?"done":""}" data-id="${x.id}"><input type="checkbox" ${x.done?"checked":""}>
+    <div class="info"><div class="tn"><span class="ty ${x.type}">${x.type.toUpperCase()}</span>${esc(x.name)}</div><div class="td">${esc(x.desc)}</div>
+    <div>${x.tags.map(g=>`<span class="tag sel" data-untag="${esc(g)}">${esc(g)}<small>✕</small></span>`).join("")}
+    ${free.length?`<select class="addtag"><option value="">＋ tag</option>${free.map(g=>`<option>${esc(g)}</option>`).join("")}</select>`:""}</div></div>
+    <button class="x" data-rm="1" title="Delete">🗑</button></div>`}).join("")||'<div class="empty">No trophies to show.</div>';
+}
+$("add").onsubmit=e=>{e.preventDefault();G.trophies.push({id:uid(),name:$("tn").value.trim(),desc:$("td").value.trim(),type:$("tt").value,tags:[...newSel],done:false,date:null});
+  $("tn").value=$("td").value="";newSel.clear();save()};
+$("ant").onclick=()=>{const v=$("nt").value.trim();if(v&&!G.tags.includes(v)){G.tags.push(v);save()}$("nt").value=""};
+$("atags").onclick=e=>{const v=e.target.dataset.nt;if(v){newSel.has(v)?newSel.delete(v):newSel.add(v);render()}};
+$("tagbar").onclick=e=>{const r=e.target.dataset.rt;if(r){if(!confirm('Remove tag "'+r+'" from this game?'))return;G.tags=G.tags.filter(x=>x!==r);G.trophies.forEach(t=>t.tags=t.tags.filter(x=>x!==r));newSel.delete(r);if(tagF===r)tagF=null;save();return}
+  const f=e.target.closest("[data-f]")?.dataset.f;if(f){tagF=tagF===f?null:f;render()}};
+$("tabs").onclick=e=>{if(e.target.dataset.s){show=e.target.dataset.s;render()}};
+$("list").onclick=e=>{const row=e.target.closest(".trophy");if(!row)return;const t=G.trophies.find(x=>x.id===row.dataset.id);
+  if(e.target.type==="checkbox"){t.done=e.target.checked;t.date=t.done?Date.now():null;save()}
+  else if(e.target.dataset.rm){if(confirm("Delete this trophy?")){G.trophies=G.trophies.filter(x=>x!==t);save()}}
+  else if(e.target.closest("[data-untag]")){t.tags=t.tags.filter(x=>x!==e.target.closest("[data-untag]").dataset.untag);save()}};
+$("list").onchange=e=>{if(e.target.tagName==="SELECT"&&e.target.value){const t=G.trophies.find(x=>x.id===e.target.closest(".trophy").dataset.id);t.tags.push(e.target.value);save()}};
+$("del").onclick=async()=>{if(confirm("Delete this game and all its trophies?")){await deleteGame(U,G.id);location.href="index.html"}};
+boot("lib",(u,games)=>{U=u;G=games.find(g=>g.id===gid);if(!G){document.getElementById("app").innerHTML='<div class="empty">Game not found. <a href="index.html"><u>Back to library</u></a></div>';return}render()});
+</script></body></html>
